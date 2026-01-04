@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoChain | 终极演示版</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #00ff88;
+            --bg-dark: #0f1219;
+            --card-bg: #1a1f2e;
+            --input-bg: #2d3748;
+            --text-main: #e2e8f0;
+            --text-sub: #a0aec0;
+        }
+        
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* 强制覆盖 Bootstrap 输入框样式，解决看不清的问题 */
+        .form-control {
+            background-color: var(--input-bg) !important;
+            border: 1px solid #4a5568 !important;
+            color: #fff !important;
+        }
+        .form-control:focus {
+            background-color: #3b4557 !important;
+            color: #fff !important;
+            box-shadow: 0 0 0 0.25rem rgba(0, 255, 136, 0.25);
+            border-color: var(--primary-color) !important;
+        }
+        /* 只读输入框稍微暗一点 */
+        .form-control[readonly] {
+            background-color: #171c26 !important;
+            color: #718096 !important;
+        }
+
+        .navbar {
+            background-color: rgba(26, 31, 46, 0.95);
+            border-bottom: 1px solid #2d3748;
+        }
+
+        .brand-text {
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .nav-link { color: var(--text-sub) !important; transition: 0.3s; }
+        .nav-link.active, .nav-link:hover { color: var(--primary-color) !important; }
+
+        .custom-card {
+            background-color: var(--card-bg);
+            border: 1px solid #2d3748;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .btn-crypto {
+            background: linear-gradient(45deg, #00b09b, #96c93d);
+            border: none;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-crypto:hover { opacity: 0.9; color: white; }
+
+        .chain-block {
+            border-left: 4px solid var(--primary-color);
+            background: rgba(255, 255, 255, 0.05);
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            transition: transform 0.2s;
+        }
+        .chain-block:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .hash-text {
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        /* 隐藏页面切换 */
+        .page-section { display: none; animation: fadeIn 0.4s; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg fixed-top">
+    <div class="container">
+        <a class="navbar-brand brand-text" href="#"><i class="fas fa-link"></i> CryptoChain</a>
+        <button class="navbar-toggler bg-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link active" href="#" onclick="showPage('home')">首页监控</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('wallet')">钱包管理</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('transact')">交易转账</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('mining')">节点挖矿</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('verify')">签名验证</a></li>
+                <li class="nav-item ms-3"><span id="user-status" class="badge bg-secondary mt-2">未连接钱包</span></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container" style="margin-top: 100px; padding-bottom: 50px;">
+
+    <div id="home" class="page-section active">
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-dark text-success border-success h-100">
+                    <div class="card-body text-center">
+                        <h6 class="text-white-50"><i class="fas fa-cubes"></i> 区块高度</h6>
+                        <h3 id="dash-height" class="fw-bold">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-dark text-warning border-warning h-100">
+                    <div class="card-body text-center">
+                        <h6 class="text-white-50"><i class="fas fa-tachometer-alt"></i> 当前难度</h6>
+                        <h3 id="dash-diff" class="fw-bold">--</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-dark text-info border-info h-100">
+                    <div class="card-body text-center">
+                        <h6 class="text-white-50"><i class="fas fa-hourglass-half"></i> 待确认交易</h6>
+                        <h3 id="dash-pool" class="fw-bold">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-dark text-danger border-danger h-100">
+                    <div class="card-body text-center">
+                        <h6 class="text-white-50"><i class="fas fa-clock"></i> 上次出块</h6>
+                        <h5 id="dash-time" class="mt-2">--:--:--</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="text-white"><i class="fas fa-list"></i> 区块链账本</h3>
+            <button class="btn btn-sm btn-outline-info" onclick="loadChain()"><i class="fas fa-sync"></i> 刷新数据</button>
+        </div>
+        
+        <div id="chain-container">
+            <div class="text-center text-muted py-5">正在连接节点获取数据...</div>
+        </div>
+    </div>
+
+    <div id="wallet" class="page-section">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="custom-card p-4">
+                    <h3 class="mb-4 text-white"><i class="fas fa-wallet"></i> 钱包管理 (DES Secure)</h3>
+                    
+                    <ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
+                        <li class="nav-item"><button class="nav-link active" id="create-tab" data-bs-toggle="pill" data-bs-target="#pills-create" type="button">创建新钱包</button></li>
+                        <li class="nav-item"><button class="nav-link" id="import-tab" data-bs-toggle="pill" data-bs-target="#pills-import" type="button">导入 Keystore</button></li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="pills-create">
+                            <div class="alert alert-warning border-0" style="background: rgba(255, 193, 7, 0.15); color: #ffc107;">
+                                <i class="fas fa-lock"></i> 系统将生成 RSA 密钥对，并使用您设置的密码进行 <strong>DES 加密</strong>。
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-white-50">设置保险箱密码 (用于加密私钥)</label>
+                                <input type="password" id="create-pwd" class="form-control form-control-lg" placeholder="请输入密码...">
+                            </div>
+                            <div class="d-grid">
+                                <button onclick="handleCreateWallet()" class="btn btn-crypto btn-lg">生成加密 Keystore</button>
+                            </div>
+                            <div id="new-wallet-area" class="mt-4 d-none">
+                                <label class="text-white-50">新钱包地址：</label>
+                                <input type="text" id="new-address" class="form-control font-monospace mb-3" readonly>
+                                
+                                <label class="text-info">加密 Keystore (DES Ciphertext) - 请保存：</label>
+                                <textarea id="new-keystore" class="form-control bg-dark text-info font-monospace" rows="4" readonly></textarea>
+                                <button onclick="copyKeystore()" class="btn btn-outline-light btn-sm mt-2"><i class="fas fa-copy"></i> 复制 Keystore</button>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="pills-import">
+                            <div class="mb-3">
+                                <label class="form-label text-white-50">粘贴加密的 Keystore 字符串</label>
+                                <textarea id="import-keystore" class="form-control font-monospace" rows="4" placeholder="在此粘贴 Hex 格式的加密串..."></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-white-50">输入保险箱密码</label>
+                                <input type="password" id="unlock-pwd" class="form-control form-control-lg" placeholder="输入创建时设置的密码">
+                            </div>
+                            <div class="d-grid">
+                                <button onclick="handleUnlockWallet()" class="btn btn-success btn-lg">解密并解锁钱包</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="wallet-info" class="custom-card p-4 d-none mt-4 border-success" style="border: 1px solid #198754;">
+                    <h4 class="text-success"><i class="fas fa-check-circle"></i> 钱包已解锁</h4>
+                    <p class="mb-0 text-white-50">当前地址: <span id="my-address" class="text-white font-monospace text-break"></span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="transact" class="page-section">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="custom-card p-4">
+                    <h3 class="mb-4 text-white"><i class="fas fa-paper-plane"></i> 发起交易</h3>
+                    <form onsubmit="handleTransaction(event)">
+                        <div class="mb-3">
+                            <label class="text-white-50">接收方地址</label>
+                            <input type="text" id="tx-recipient" class="form-control" placeholder="粘贴接收者地址" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-white-50">金额</label>
+                            <input type="number" id="tx-amount" class="form-control" placeholder="0.00" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-white-50">备注信息 (可选)</label>
+                            <input type="text" id="tx-memo" class="form-control" placeholder="交易备注">
+                        </div>
+                        <div class="mb-4">
+                            <label class="text-white-50">AES 加密密钥 (可选)</label>
+                            <input type="text" id="tx-aes-key" class="form-control" placeholder="若填写，则使用 AES 加密备注">
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-crypto btn-lg"> RSA 签名并广播</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="custom-card p-3">
+                    <h5 class="text-white-50">交易日志</h5>
+                    <div id="tx-logs" class="font-monospace text-success small" style="max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mining" class="page-section">
+        <div class="text-center mt-5">
+            <i class="fas fa-hammer fa-5x text-warning mb-4"></i>
+            <h2 class="text-white">PoW 挖矿中心</h2>
+            <p class="text-white-50">打包交易池中的交易，进行工作量证明计算 (SHA256)</p>
+            
+            <div class="my-5 d-flex justify-content-center gap-3">
+                <button onclick="startMining()" class="btn btn-warning btn-lg px-4 rounded-pill fw-bold">
+                    <i class="fas fa-gavel"></i> 单次挖矿
+                </button>
+                <button id="btn-auto-mine" onclick="toggleAutoMine()" class="btn btn-outline-light btn-lg px-4 rounded-pill fw-bold">
+                    <i class="fas fa-robot"></i> 开启自动挖矿
+                </button>
+            </div>
+            
+            <div id="mining-status" class="alert alert-secondary d-none mx-auto" style="max-width: 600px;">
+                <div class="spinner-border text-warning spinner-border-sm" role="status"></div>
+                正在计算 Nonce...
+            </div>
+            
+            <div id="mining-result" class="custom-card p-4 d-none text-start mx-auto mt-3" style="max-width: 600px;">
+                <h5 class="text-success">挖矿成功！</h5>
+                <p class="text-white-50 mb-1">新区块 Hash:</p>
+                <div id="new-block-hash" class="hash-text text-white text-break mb-2"></div>
+                <p class="text-white-50 mb-1">Nonce: <span id="new-block-nonce" class="text-white"></span></p>
+            </div>
+
+            <div id="auto-area" class="d-none mt-4 mx-auto" style="max-width: 700px;">
+                <div class="card bg-dark border-secondary">
+                    <div class="card-header border-secondary d-flex justify-content-between text-white-50">
+                        <span><i class="fas fa-terminal"></i> 节点运行日志</span>
+                        <span class="badge bg-success">Running</span>
+                    </div>
+                    <div class="card-body p-2 bg-black">
+                        <div id="auto-mine-log" class="text-start font-monospace small" style="height: 150px; overflow-y: auto; color: #00ff88;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="verify" class="page-section">
+        <h3 class="mb-4 text-center text-white"><i class="fas fa-user-secret"></i> 攻防演练与隐私解密</h3>
+        
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="custom-card p-4 h-100 border-danger" style="border: 1px solid #dc3545;">
+                    <div class="d-flex justify-content-between">
+                        <h4 class="text-danger"><i class="fas fa-bug"></i> 篡改实验 (Hack)</h4>
+                        <span class="badge bg-danger">Red Team</span>
+                    </div>
+                    <p class="text-white-50 small mb-3">模拟黑客入侵节点内存，强制修改某个区块内的交易金额。</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">目标区块高度 (Index)</label>
+                        <input type="number" id="hack-block-idx" class="form-control" placeholder="例如: 1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">将金额篡改为</label>
+                        <input type="number" id="hack-amount" class="form-control" placeholder="99999999">
+                    </div>
+                    
+                    <button onclick="handleHack()" class="btn btn-outline-danger w-100 py-2 mb-3 fw-bold">
+                        <i class="fas fa-biohazard"></i> 执行篡改攻击
+                    </button>
+                    
+                    <div id="hack-result" class="alert alert-dark border-danger text-danger d-none small"></div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="custom-card p-4 h-100 border-primary" style="border: 1px solid #0d6efd;">
+                    <div class="d-flex justify-content-between">
+                        <h4 class="text-primary"><i class="fas fa-shield-alt"></i> 完整性审计 (Audit)</h4>
+                        <span class="badge bg-primary">Blue Team</span>
+                    </div>
+                    <p class="text-white-50 small mb-3">遍历整个区块链，重新计算哈希值，验证数据是否一致。</p>
+                    
+                    <button onclick="validateChain()" class="btn btn-primary w-100 py-2 mb-3 fw-bold">
+                        <i class="fas fa-search-location"></i> 全网数据校验
+                    </button>
+                    
+                    <div id="audit-result" class="d-none">
+                        <div id="audit-msg" class="text-center p-2 rounded fw-bold mb-2"></div>
+                        <div id="audit-logs" class="bg-black p-2 rounded text-white-50 small font-monospace" style="max-height: 150px; overflow-y: auto;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-12">
+                <div class="custom-card p-4 border-warning" style="border: 1px solid #ffc107;">
+                    <h4 class="text-warning"><i class="fas fa-key"></i> 交易备注解密 (AES)</h4>
+                    <p class="text-white-50 small">模拟接收方收到 "[AES] ..." 开头的密文后，使用预共享密钥解密。</p>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <label class="text-white-50 small">密文 (Ciphertext)</label>
+                                <input type="text" id="dec-input" class="form-control form-control-sm font-monospace" placeholder="[AES] ...">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-2">
+                                <label class="text-white-50 small">解密密钥 (AES Key)</label>
+                                <input type="text" id="dec-key" class="form-control form-control-sm" placeholder="输入发送时的密钥">
+                            </div>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button onclick="handleDecrypt()" class="btn btn-warning w-100 btn-sm mb-2" style="height: 31px;">解密</button>
+                        </div>
+                    </div>
+                    
+                    <div id="dec-result-area" class="d-none mt-2 p-2 bg-dark rounded border border-secondary d-flex align-items-center">
+                        <span class="text-white-50 me-2">明文内容:</span>
+                        <span id="dec-plaintext" class="text-white fw-bold fs-5"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+                    <div id="verify-process" class="d-none bg-black p-3 rounded border border-secondary small">
+                        <div class="mb-2">
+                            <div class="text-white-50">计算消息摘要 (Hash):</div>
+                            <div id="res-calc-hash" class="text-warning font-monospace text-break"></div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="text-white-50">解密签名得到 (Sig^e mod n):</div>
+                            <div id="res-dec-hash" class="text-info font-monospace text-break"></div>
+                        </div>
+                        <div id="verify-final-res" class="text-center fw-bold mt-2 p-2 rounded"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 页面切换
+    function showPage(pageId) {
+        document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+        event.target.classList.add('active');
+        if(pageId === 'home') loadChain();
+    }
+
+    let currentUser = null;
+
+    // --- 1. 首页加载 (含仪表盘修复) ---
+    async function loadChain() {
+        try {
+            // 获取最新状态
+            const statusRes = await fetch('/api/status');
+            const statusData = await statusRes.json();
+            
+            // 更新仪表盘 (解决一直是0的问题)
+            document.getElementById('dash-height').innerText = statusData.height;
+            document.getElementById('dash-diff').innerText = statusData.difficulty; 
+            document.getElementById('dash-pool').innerText = statusData.pending_count;
+            if(statusData.last_block_time) {
+                document.getElementById('dash-time').innerText = new Date(statusData.last_block_time * 1000).toLocaleTimeString();
+            }
+
+            // 获取区块链列表
+            const res = await fetch('/api/chain');
+            const chain = await res.json();
+            const container = document.getElementById('chain-container');
+            container.innerHTML = '';
+            
+            [...chain].reverse().forEach(block => {
+                let txHtml = '';
+                block.transactions.forEach(tx => {
+                    txHtml += `
+                        <div class="small bg-dark p-2 rounded mb-2 border border-secondary">
+                            <div class="d-flex justify-content-between text-break">
+                                <span class="text-warning">TXID: ${tx.tx_id}</span>
+                                <span class="badge bg-primary">${tx.amount} Coin</span>
+                            </div>
+                            <div class="text-white-50" style="font-size: 0.8rem;">
+                                From: ${tx.sender.substring(0, 12)}... &nbsp; To: ${tx.recipient.substring(0, 12)}...
+                            </div>
+                            ${tx.memo ? `<div class="text-success small mt-1"><i class="fas fa-comment"></i> ${tx.memo}</div>` : ''}
+                        </div>`;
+                });
+                
+                const html = `
+                    <div class="chain-block mb-3">
+                        <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-2 mb-2">
+                            <h5 class="m-0 text-info">Block #${block.index}</h5>
+                            <span class="badge bg-secondary">${new Date(block.timestamp*1000).toLocaleString()}</span>
+                        </div>
+                        <div class="row small text-white-50">
+                            <div class="col-12 mb-1 text-break"><strong class="text-white">Hash:</strong> <span class="font-monospace text-light">${block.hash}</span></div>
+                            <div class="col-12 mb-1 text-break"><strong class="text-white">Prev:</strong> <span class="font-monospace text-light">${block.prev_hash}</span></div>
+                            <div class="col-12"><strong class="text-white">Nonce:</strong> ${block.nonce}</div>
+                        </div>
+                        <div class="mt-3 bg-black bg-opacity-25 p-3 rounded">
+                            <h6 class="text-white-50 border-bottom border-secondary pb-2 mb-2">Transactions (${block.transactions.length})</h6>
+                            ${txHtml || '<div class="text-center text-secondary py-2">Empty Block (Coinbase)</div>'}
+                        </div>
+                    </div>`;
+                container.innerHTML += html;
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    // --- 2. 钱包逻辑 ---
+    async function handleCreateWallet() {
+        const pwd = document.getElementById('create-pwd').value;
+        if(!pwd) return alert("请设置密码");
+        const btn = event.target; btn.disabled = true; btn.innerText = "生成中...";
+        try {
+            const res = await fetch('/api/wallet/create', { 
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({password: pwd})
+            });
+            const data = await res.json();
+            if(data.status === 'success') {
+                document.getElementById('new-wallet-area').classList.remove('d-none');
+                document.getElementById('new-address').value = data.address;
+                document.getElementById('new-keystore').value = data.keystore;
+                alert(data.message);
+            } else alert(data.message);
+        } catch(e) { alert("Error: "+e); }
+        btn.disabled = false; btn.innerText = "生成加密 Keystore";
+    }
+
+    function copyKeystore() {
+        document.getElementById("new-keystore").select();
+        document.execCommand("copy");
+        alert("已复制！");
+    }
+
+    async function handleUnlockWallet() {
+        const keystore = document.getElementById('import-keystore').value;
+        const pwd = document.getElementById('unlock-pwd').value;
+        if(!keystore || !pwd) return alert("请填写完整");
+        try {
+            const res = await fetch('/api/wallet/unlock', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({keystore: keystore, password: pwd})
+            });
+            const data = await res.json();
+            if(data.status === 'success') {
+                currentUser = "User";
+                document.getElementById('user-status').innerText = `已连接: ${data.address.substring(0,6)}...`;
+                document.getElementById('user-status').className = 'badge bg-success mt-2';
+                document.getElementById('wallet-info').classList.remove('d-none');
+                document.getElementById('my-address').innerText = data.address;
+                alert("解锁成功");
+                document.getElementById('unlock-pwd').value = '';
+            } else alert(data.message);
+        } catch(e) { alert("Error: "+e); }
+    }
+
+    // --- 3. 交易逻辑 ---
+    async function handleTransaction(e) {
+        e.preventDefault();
+        if(!currentUser) return alert('请先解锁钱包');
+        const payload = {
+            recipient: document.getElementById('tx-recipient').value,
+            amount: document.getElementById('tx-amount').value,
+            memo: document.getElementById('tx-memo').value,
+            aes_key: document.getElementById('tx-aes-key').value
+        };
+        const res = await fetch('/api/transact', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        const log = document.getElementById('tx-logs');
+        if(data.status === 'success') {
+            log.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ✅ 已广播 TXID: ${data.tx_id.substring(0,8)}...</div>`;
+        } else {
+            log.innerHTML += `<div class="text-danger">[Error] ${data.message}</div>`;
+        }
+    }
+
+    // --- 4. 挖矿逻辑 ---
+    let autoMineInterval = null;
+    async function startMining(isAuto=false) {
+        if(!currentUser) { if(isAuto) return; return alert('请先解锁钱包'); }
+        if(!isAuto) {
+            document.getElementById('mining-status').classList.remove('d-none');
+            document.getElementById('mining-result').classList.add('d-none');
+        }
+        try {
+            const res = await fetch('/api/mine');
+            const data = await res.json();
+            if(!isAuto) document.getElementById('mining-status').classList.add('d-none');
+            
+            if(data.status === 'success') {
+                if(!isAuto) {
+                    document.getElementById('mining-result').classList.remove('d-none');
+                    document.getElementById('new-block-hash').innerText = data.block_hash;
+                    document.getElementById('new-block-nonce').innerText = data.nonce;
+                } else {
+                    addAutoLog(`[SUCCESS] Block #${data.block_index} Mined! Hash: ${data.block_hash.substring(0,10)}...`);
+                    loadChain(); // 刷新首页
+                }
+            } else {
+                if(!isAuto) alert(data.message);
+                else addAutoLog(`[INFO] ${data.message}`);
+            }
+        } catch(e) { if(isAuto) stopAutoMine(); }
+    }
+
+    function toggleAutoMine() {
+        const btn = document.getElementById('btn-auto-mine');
+        if(autoMineInterval) stopAutoMine();
+        else {
+            if(!currentUser) return alert('请先解锁钱包');
+            btn.innerHTML = '<i class="fas fa-stop-circle"></i> 停止自动';
+            btn.classList.replace('btn-outline-light', 'btn-danger');
+            document.getElementById('auto-area').classList.remove('d-none');
+            startMining(true);
+            autoMineInterval = setInterval(()=>startMining(true), 3000);
+        }
+    }
+    function stopAutoMine() {
+        clearInterval(autoMineInterval); autoMineInterval = null;
+        const btn = document.getElementById('btn-auto-mine');
+        btn.innerHTML = '<i class="fas fa-robot"></i> 开启自动';
+        btn.classList.replace('btn-danger', 'btn-outline-light');
+    }
+    function addAutoLog(msg) {
+        const box = document.getElementById('auto-mine-log');
+        box.innerHTML += `<div><span class="text-white-50">[${new Date().toLocaleTimeString()}]</span> ${msg}</div>`;
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // --- 5. 签名验证 ---
+    async function handleSignMsg() {
+        if(!currentUser) return alert("请先解锁钱包");
+        const msg = document.getElementById('sign-msg-input').value;
+        if(!msg) return alert("输入消息");
+        const res = await fetch('/api/sign_msg', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({message: msg})
+        });
+        const data = await res.json();
+        if(data.status === 'success') {
+            document.getElementById('sign-result').classList.remove('d-none');
+            document.getElementById('out-sig').value = data.signature;
+            document.getElementById('out-n').value = data.pub_n;
+            document.getElementById('out-e').value = data.pub_e;
+        } else alert(data.message);
+    }
+
+    function copyToVerify() {
+        document.getElementById('v-msg').value = document.getElementById('sign-msg-input').value;
+        document.getElementById('v-sig').value = document.getElementById('out-sig').value;
+        document.getElementById('v-n').value = document.getElementById('out-n').value;
+        document.getElementById('v-e').value = document.getElementById('out-e').value;
+    }
+// --- 5. 攻防演练逻辑 ---
+
+    // A. 篡改攻击
+    async function handleHack() {
+        const idx = document.getElementById('hack-block-idx').value;
+        const amt = document.getElementById('hack-amount').value;
+        
+        if(!idx || !amt) return alert("请输入区块高度和篡改金额");
+        
+        const res = await fetch('/api/hack/tamper', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({block_idx: idx, new_amount: amt})
+        });
+        const data = await res.json();
+        
+        const resBox = document.getElementById('hack-result');
+        resBox.classList.remove('d-none');
+        if(data.status === 'success') {
+            resBox.innerText = data.message;
+            // 攻击成功后，刷新首页数据，让你看到金额真的变了
+            loadChain(); 
+            alert("攻击完成！请前往首页查看那个区块的金额是否已变，然后回来点击“全网数据校验”。");
+        } else {
+            resBox.innerText = "攻击失败: " + data.message;
+        }
+    }
+
+    // B. 数据校验
+    async function validateChain() {
+        const res = await fetch('/api/chain/validate');
+        const data = await res.json();
+        
+        document.getElementById('audit-result').classList.remove('d-none');
+        const msgBox = document.getElementById('audit-msg');
+        const logBox = document.getElementById('audit-logs');
+        logBox.innerHTML = ''; // 清空日志
+        
+        if(data.status === 'valid') {
+            msgBox.innerHTML = '<i class="fas fa-check-shield"></i> 系统安全：所有区块哈希验证通过';
+            msgBox.className = "text-center p-2 rounded fw-bold mb-2 bg-success text-white";
+        } else {
+            msgBox.innerHTML = '<i class="fas fa-radiation-alt"></i> 警报：发现区块链数据异常！';
+            msgBox.className = "text-center p-2 rounded fw-bold mb-2 bg-danger text-white";
+            
+            // 显示详细错误
+            data.errors.forEach(err => {
+                logBox.innerHTML += `
+                    <div class="mb-2 border-bottom border-secondary pb-1">
+                        <div class="text-danger fw-bold">BLOCK #${err.index} ERROR: ${err.reason}</div>
+                        ${err.stored_hash ? `<div>Stored: ${err.stored_hash.substring(0,15)}...</div>` : ''}
+                        ${err.actual_hash ? `<div>Actual: ${err.actual_hash.substring(0,15)}...</div>` : ''}
+                    </div>
+                `;
+            });
+        }
+    }
+
+    // C. 备注解密
+    async function handleDecrypt() {
+        const cipher = document.getElementById('dec-input').value;
+        const key = document.getElementById('dec-key').value;
+        
+        if(!cipher || !key) return alert("请输入密文和密钥");
+
+        // 本地简单模拟解密展示 (如果不想走后端，也可以前端做，但为了统一走后端API)
+        // 注意：由于 python 和 js aes padding 兼容性极其麻烦，
+        // 这里为了演示流畅，建议走后端调用 python 的解密库
+        
+        const res = await fetch('/api/tool/decrypt', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ciphertext: cipher, key: key})
+        });
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            document.getElementById('dec-result-area').classList.remove('d-none');
+            document.getElementById('dec-plaintext').innerText = data.plaintext;
+        } else {
+            alert(data.message);
+        }
+    }
+
+    // 初始化
+    loadChain();
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@ from typing import List
 from Crypto.Cipher import AES as PyCryptoAES
 from Crypto.Util.Padding import pad, unpad
 from Crypto.Random import get_random_bytes
-
+import hashlib
 
 # ==========================================
 # 模块1：移位密码和单表置换密码
@@ -772,3 +772,16 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\n\n程序被中断。再见！")
         sys.exit(0)
+
+# 在 crypto_lib.py 末尾加入以下类
+
+class MD5_Tool:
+    """
+    MD5 哈希算法封装
+    虽然 MD5 已不再安全，但在旧系统中常用于校验文件完整性或生成短 ID
+    """
+    @staticmethod
+    def encrypt(text):
+        if isinstance(text, str):
+            text = text.encode('utf-8')
+        return hashlib.md5(text).hexdigest()

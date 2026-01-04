@@ -3,7 +3,7 @@ import time
 import json
 import base64
 # 引入所有算法
-from utils.crypto_lib import RSA, DES, AES_Tool, ClassicCipher
+from utils.crypto_lib import RSA, DES, AES_Tool, ClassicCipher, MD5_Tool
 
 class Wallet:
     def __init__(self):
@@ -93,13 +93,16 @@ class Transaction:
         self.signature = None
         self.sender_n = sender_wallet.rsa.n
         self.sender_e = sender_wallet.rsa.e
+        self.memo = memo
         
-        # 【新增】AES 加密的备注
-        self.memo = memo 
+        # 【新增】使用 MD5 生成交易 ID (TXID)
+        # 将交易核心信息拼接后进行 MD5 运算
+        raw_data = f"{self.sender}{self.recipient}{self.amount}{self.timestamp}{self.memo}"
+        self.tx_id = MD5_Tool.encrypt(raw_data)
 
     def to_string(self):
         # 记得把 memo 也加进签名范围，防止被篡改
-        return f"{self.sender}{self.recipient}{self.amount}{self.timestamp}{self.memo}"
+       return f"{self.sender}{self.recipient}{self.amount}{self.timestamp}{self.memo}"
     def sign_transaction(self, sender_wallet):
         if sender_wallet.address != self.sender:
             raise Exception("无法签名：钱包地址不匹配")
